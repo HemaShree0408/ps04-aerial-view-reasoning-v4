@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aerial View Image Reasoning · PS-04</title>
+<style>
+  :root {
+    --bg: #f4f6f9; --card: #ffffff; --line: #e2e6ec; --text: #1c2430; --muted: #6b7686;
+    --brand: #1f4e8c; --brand-soft: #eaf1fb; --ok: #1e7b4a; --ok-soft: #e8f5ee; --bad: #b42318; --bad-soft: #fdecea;
+    --mono: ui-monospace, "Cascadia Code", Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.5 "Segoe UI", system-ui, -apple-system, Roboto, sans-serif; background: var(--bg); color: var(--text); }
+  header { background: var(--card); border-bottom: 1px solid var(--line); padding: 14px 28px; }
+  header h1 { margin: 0; font-size: 18px; font-weight: 650; color: var(--brand); }
+  header p { margin: 2px 0 0; font-size: 13px; color: var(--muted); }
+  main { max-width: 1280px; margin: 0 auto; padding: 22px 28px 48px; display: grid; grid-template-columns: 1.1fr 1fr; gap: 22px; align-items: start; }
+  .col { display: grid; gap: 22px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; }
+  .card h2 { margin: 0 0 14px; font-size: 14px; font-weight: 650; display: flex; align-items: center; gap: 10px; }
+  .num { width: 22px; height: 22px; border-radius: 50%; background: var(--brand); color: #fff; font-size: 12px; display: grid; place-items: center; flex: none; }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; margin-bottom: 14px; }
+  .seg button { border: 0; background: #fff; color: var(--muted); padding: 7px 16px; font: inherit; font-size: 14px; cursor: pointer; }
+  .seg button + button { border-left: 1px solid var(--line); }
+  .seg button.on { background: var(--brand-soft); color: var(--brand); font-weight: 600; }
+  .gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 10px; max-height: 250px; overflow-y: auto; padding: 2px; }
+  .pair { border: 1px solid var(--line); border-radius: 8px; overflow: hidden; cursor: pointer; background: #fff; transition: border-color .15s, box-shadow .15s; }
+  .pair:hover { border-color: #9db7da; }
+  .pair.on { border-color: var(--brand); box-shadow: 0 0 0 2px var(--brand-soft); }
+  .pair img { width: 100%; aspect-ratio: 1; object-fit: cover; display: block; background: #dde3ea; }
+  .pair div { font-size: 12px; color: var(--muted); padding: 4px 7px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .drops { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .drop { border: 1.5px dashed #c5cdd8; border-radius: 10px; height: 130px; display: grid; place-items: center; text-align: center; color: var(--muted); font-size: 13px; cursor: pointer; position: relative; overflow: hidden; background: #fafbfc; }
+  .drop:hover, .drop.over { border-color: var(--brand); color: var(--brand); }
+  .drop img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .drop input { display: none; }
+  button.primary { background: var(--brand); color: #fff; border: 0; border-radius: 8px; padding: 9px 18px; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+  button.primary:disabled { opacity: .45; cursor: not-allowed; }
+  button.link { background: none; border: 1px solid var(--line); border-radius: 7px; padding: 5px 11px; font: inherit; font-size: 13px; color: var(--brand); cursor: pointer; }
+  .row { display: flex; align-items: center; gap: 12px; margin-top: 12px; flex-wrap: wrap; }
+  .images { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .frame { position: relative; border-radius: 10px; overflow: hidden; background: #e9edf2; aspect-ratio: 1; display: grid; place-items: center; color: var(--muted); font-size: 13px; }
+  .frame img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .frame span { position: absolute; top: 8px; left: 8px; background: rgba(17, 24, 39, .72); color: #fff; font-size: 11px; font-weight: 600; letter-spacing: .05em; padding: 2px 8px; border-radius: 5px; }
+  .status { font-size: 13px; color: var(--muted); }
+  .pill { display: inline-block; font-size: 13px; padding: 4px 12px; border-radius: 999px; margin-top: 12px; }
+  .pill.ok { background: var(--ok-soft); color: var(--ok); } .pill.bad { background: var(--bad-soft); color: var(--bad); } .pill.wait { background: #f1f3f6; color: var(--muted); }
+  .ask { display: flex; gap: 10px; }
+  .ask input { flex: 1; border: 1px solid var(--line); border-radius: 8px; padding: 10px 13px; font: inherit; font-size: 15px; color: var(--text); }
+  .ask input:focus { outline: none; border-color: var(--brand); box-shadow: 0 0 0 3px var(--brand-soft); }
+  .chips { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 12px; }
+  .chips button { background: #f4f6f9; border: 1px solid var(--line); border-radius: 999px; padding: 4px 11px; font: inherit; font-size: 12.5px; color: var(--text); cursor: pointer; text-align: left; }
+  .chips button:hover { border-color: var(--brand); color: var(--brand); }
+  .tool { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; font-size: 13px; color: var(--muted); }
+  .tool b { font-family: var(--mono); font-size: 13px; color: var(--brand); background: var(--brand-soft); padding: 2px 9px; border-radius: 6px; font-weight: 600; }
+  pre { margin: 0; background: #0f1b2d; color: #dbe7f5; border-radius: 10px; padding: 16px 18px; font: 14px/1.6 var(--mono); white-space: pre-wrap; word-break: break-word; }
+  .k { color: #8cc4ff; } .s { color: #b5e3a1; } .n { color: #ffc98b; } .z { color: #c3a6ff; }
+  details { margin-top: 12px; font-size: 13px; }
+  summary { cursor: pointer; color: var(--muted); }
+  details pre { margin-top: 8px; font-size: 12.5px; background: #f4f6f9; color: var(--text); border: 1px solid var(--line); }
+  .summary { font-size: 16px; line-height: 1.55; background: var(--brand-soft); border-left: 4px solid var(--brand); border-radius: 8px; padding: 12px 14px; margin-bottom: 12px; }
+  .evidence { display: block; width: 100%; border-radius: 10px; border: 1px solid var(--line); margin-bottom: 8px; cursor: zoom-in; }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12.5px; color: var(--muted); margin-bottom: 14px; }
+  .legend i { display: inline-block; width: 11px; height: 11px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+  .label { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; margin: 0 0 6px; }
+  .empty { color: var(--muted); font-size: 14px; border: 1px dashed var(--line); border-radius: 10px; padding: 26px; text-align: center; }
+  .spin { width: 14px; height: 14px; border: 2px solid #c9d3df; border-top-color: var(--brand); border-radius: 50%; display: inline-block; animation: r .8s linear infinite; vertical-align: -2px; margin-right: 6px; }
+  @keyframes r { to { transform: rotate(360deg); } }
+  .hidden { display: none !important; }
+  @media (max-width: 960px) { main { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Aerial View Image Reasoning</h1>
+  <p>Ask questions about a before / after satellite image pair. The answer comes back as JSON.</p>
+</header>
+
+<main>
+  <div class="col">
+    <section class="card">
+      <h2><span class="num">1</span>Choose images</h2>
+      <div class="seg"><button id="tabPractice" class="on">Practice dataset</button><button id="tabUpload">Upload your own</button></div>
+
+      <div id="practicePane">
+        <div class="gallery" id="gallery"></div>
+        <div class="status" id="galleryStatus" style="margin-top:8px"></div>
+      </div>
+
+      <div id="uploadPane" class="hidden">
+        <div class="drops">
+          <label class="drop" id="dropBefore"><span>Drop or click to add the<br><b>before</b> image</span><input type="file" accept="image/*" id="fileBefore"></label>
+          <label class="drop" id="dropAfter"><span>Drop or click to add the<br><b>after</b> image</span><input type="file" accept="image/*" id="fileAfter"></label>
+        </div>
+        <div class="row"><button class="primary" id="useUpload" disabled>Use these images</button></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2><span class="num">2</span>Input images</h2>
+      <div class="images">
+        <div class="frame" id="frameBefore"><span>BEFORE</span>No image yet</div>
+        <div class="frame" id="frameAfter"><span>AFTER</span>No image yet</div>
+      </div>
+      <div id="check" class="pill wait hidden"></div>
+    </section>
+  </div>
+
+  <div class="col">
+    <section class="card">
+      <h2><span class="num">3</span>Ask a question</h2>
+      <div class="ask">
+        <input id="question" placeholder="e.g. How many destroyed buildings are there in the top-left quadrant?" autocomplete="off" disabled>
+        <button class="primary" id="askBtn" disabled>Ask</button>
+      </div>
+      <div class="chips" id="chips"></div>
+      <div class="status" id="askStatus" style="margin-top:10px"></div>
+    </section>
+
+    <section class="card">
+      <h2><span class="num">4</span>Output</h2>
+      <div id="outEmpty" class="empty">Choose an image pair and ask a question. The JSON answer appears here.</div>
+      <div id="out" class="hidden">
+        <div class="tool" id="tool"></div>
+        <div class="label" id="evLabel">Evidence</div>
+        <a id="evLink" target="_blank"><img class="evidence" id="evidence" alt="evidence image"></a>
+        <div class="legend" id="legend"></div>
+        <div class="label">Summary</div>
+        <div class="summary" id="summary"></div>
+        <div class="label">JSON output</div>
+        <pre id="json"></pre>
+        <div class="row"><button class="link" id="copy">Copy JSON</button><span class="status" id="copied"></span></div>
+        <details><summary>Tool call input (parsed question)</summary><pre id="query"></pre></details>
+      </div>
+    </section>
+  </div>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+// Backend address: empty = this server. Override with ?api=http://host:port
+const API = (new URLSearchParams(location.search).get("api") || window.API_BASE || "").replace(/\/$/, "");
+const U = p => !p || /^(https?:|blob:|data:)/.test(p) ? p : API + p;
+const SUGGESTIONS = [
+  "How many buildings are there in the top-left quadrant?",
+  "How many destroyed buildings are there in the image?",
+  "Which quadrant has the most damaged buildings?",
+  "Is the left half of the image more damaged than the right half?",
+];
+const TOOL_TEXT = {segment: "Mask2Former", segment_and_classify: "Mask2Former → U-Net damage"};
+let sceneId = null, files = {before: null, after: null}, current = null;
+
+// ---------- 1. choose images ----------
+function showTab(t) {
+  $("tabPractice").classList.toggle("on", t === "practice"); $("tabUpload").classList.toggle("on", t === "upload");
+  $("practicePane").classList.toggle("hidden", t !== "practice"); $("uploadPane").classList.toggle("hidden", t !== "upload");
+}
+$("tabPractice").onclick = () => showTab("practice");
+$("tabUpload").onclick = () => showTab("upload");
+
+let samples = [];
+async function loadSamples() {
+  try { samples = await (await fetch(U("/api/samples"))).json(); } catch { samples = []; }
+  $("galleryStatus").textContent = samples.length ? `${samples.length} practice pairs` : "No practice data found on the server.";
+  $("gallery").innerHTML = samples.map(s => `<div class="pair" data-p="${s.pair_id}" title="${s.pair_id}">
+      <img loading="lazy" src="${U(s.thumb_url)}" alt=""><div>${s.disaster || s.pair_id}</div></div>`).join("");
+  for (const el of $("gallery").children) el.onclick = () => pickSample(el.dataset.p);
+}
+
+async function pickSample(pid) {
+  for (const el of $("gallery").children) el.classList.toggle("on", el.dataset.p === pid);
+  const s = samples.find(x => x.pair_id === pid);
+  await loadPair(() => fetch(U(`/api/samples/${pid}/analyse`), {method: "POST"}), (s?.questions || []).map(q => q.question));
+}
+
+function setFile(which, f) {
+  if (!f || !f.type.startsWith("image/")) return;
+  files[which] = f;
+  const box = $(which === "before" ? "dropBefore" : "dropAfter");
+  box.querySelector("img")?.remove();
+  const img = document.createElement("img"); img.src = URL.createObjectURL(f); box.appendChild(img);
+  $("useUpload").disabled = !(files.before && files.after);
+}
+for (const [which, drop, input] of [["before", "dropBefore", "fileBefore"], ["after", "dropAfter", "fileAfter"]]) {
+  $(input).onchange = e => setFile(which, e.target.files[0]);
+  const d = $(drop);
+  d.ondragover = e => { e.preventDefault(); d.classList.add("over"); };
+  d.ondragleave = () => d.classList.remove("over");
+  d.ondrop = e => { e.preventDefault(); d.classList.remove("over"); setFile(which, e.dataTransfer.files[0]); };
+}
+$("useUpload").onclick = () => {
+  for (const el of $("gallery").children) el.classList.remove("on");
+  const fd = new FormData(); fd.append("before", files.before); fd.append("after", files.after);
+  loadPair(() => fetch(U("/api/scenes"), {method: "POST", body: fd}), []);
+};
+
+// ---------- 2. input images + image check ----------
+function frame(id, url) { $(id).innerHTML = `<span>${id === "frameBefore" ? "BEFORE" : "AFTER"}</span>` + (url ? `<img src="${U(url)}" alt="">` : "No image yet"); }
+function check(cls, html) { const c = $("check"); c.className = "pill " + cls; c.innerHTML = html; }
+
+async function loadPair(request, questions) {
+  sceneId = null; enableAsk(false); resetOutput();
+  check("wait", '<span class="spin"></span>Checking the images…');
+  try {
+    const r = await request(), j = await r.json();
+    if (r.status === 422) {
+      frame("frameBefore", null); frame("frameAfter", null);
+      return check("bad", "✕ Rejected: " + (j.guardrail?.reason || "not a usable satellite image pair"));
+    }
+    if (!r.ok) throw new Error(j.detail || r.statusText);
+    frame("frameBefore", j.before_url); frame("frameAfter", j.after_url);
+    const g = j.guardrail || {};
+    if (g.status === "passed") check("ok", (g.metadata_before ? "✓ Satellite metadata found in both files" : "✓ Image check passed") + (g.warning ? ` (note: ${g.warning})` : ""));
+    else if (g.status === "unavailable") check("wait", "Image check unavailable, continuing");
+    else check("wait", "Image check skipped");
+    sceneId = j.scene_id; enableAsk(true); showChips(questions);
+    $("question").focus();
+  } catch (e) { check("bad", "Error: " + e.message); }
+}
+
+// ---------- 3. question ----------
+function enableAsk(on) { $("question").disabled = !on; $("askBtn").disabled = !on; if (!on) $("chips").innerHTML = ""; }
+function showChips(practiceQs) {
+  const list = (practiceQs.length ? practiceQs : SUGGESTIONS).slice(0, 5);
+  $("chips").innerHTML = list.map(q => `<button>${q}</button>`).join("");
+  for (const b of $("chips").children) b.onclick = () => { $("question").value = b.textContent; ask(); };
+}
+$("askBtn").onclick = () => ask();
+$("question").onkeydown = e => { if (e.key === "Enter") ask(); };
+
+async function ask() {
+  const text = $("question").value.trim(); if (!text || !sceneId) return;
+  const st = $("askStatus"); st.innerHTML = '<span class="spin"></span>Reading the question and calling the tool…';
+  $("askBtn").disabled = true;
+  try {
+    const r = await fetch(U(`/api/scenes/${sceneId}/questions`), {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({question: text})});
+    const j = await r.json(); if (!r.ok) throw new Error(j.detail || r.statusText);
+    st.textContent = ""; showOutput(j);
+  } catch (e) { st.textContent = "Error: " + e.message; }
+  finally { $("askBtn").disabled = false; }
+}
+
+// ---------- 4. output ----------
+function resetOutput() { $("out").classList.add("hidden"); $("outEmpty").classList.remove("hidden"); $("askStatus").textContent = ""; }
+function pretty(obj) {
+  const esc = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
+  return "{\n" + Object.entries(obj).map(([k, v]) => {
+    const val = v === null ? '<span class="z">null</span>'
+      : typeof v === "number" ? `<span class="n">${v}</span>`
+      : Array.isArray(v) ? "[" + v.map(x => `<span class="n">${x}</span>`).join(", ") + "]"
+      : `<span class="s">"${esc(String(v))}"</span>`;
+    return `  <span class="k">"${k}"</span>: ${val}`;
+  }).join(",\n") + "\n}";
+}
+function showOutput(j) {
+  current = j;
+  $("outEmpty").classList.add("hidden"); $("out").classList.remove("hidden");
+  $("tool").innerHTML = j.tool
+    ? `Tool called <b>${j.tool}</b> ${TOOL_TEXT[j.tool] || ""}` + (j.tool_ran_now ? ` · ${j.tool_seconds}s` : " · reused earlier result")
+    : "No tool called: the question cannot be answered from the images";
+  const ev = $("evidence"), hasImg = !!j.annotation_url;
+  for (const id of ["evLabel", "evLink", "legend"]) $(id).classList.toggle("hidden", !hasImg);
+  if (hasImg) {
+    const url = U(j.annotation_url) + "?t=" + Date.now();
+    ev.src = url; $("evLink").href = url;
+    const box = '<span><i style="border:2px solid #333;background:#fff"></i>evidence region (box)</span>';
+    if (j.tool === "segment") {
+      $("evLabel").textContent = "Evidence: building outlines (segmentation)";
+      $("legend").innerHTML = '<span><i style="background:#fff;border:1px solid #999"></i>building outline</span>' +
+        '<span>highlighted = counted, faded = not counted</span>' + box;
+    } else {
+      $("evLabel").textContent = "Evidence: damage map (segmentation + classification)";
+      $("legend").innerHTML = [["#2ecc71", "no damage"], ["#f1c40f", "minor"], ["#e67e22", "major"], ["#e74c3c", "destroyed"]]
+        .map(([c, t]) => `<span><i style="background:${c}"></i>${t}</span>`).join("") +
+        '<span>highlighted = used in the answer</span>' + box;
+    }
+  }
+  $("summary").textContent = j.summary || "";
+  $("json").innerHTML = pretty(j.official);
+  $("query").textContent = JSON.stringify(j.query, null, 2);
+  $("copied").textContent = "";
+}
+$("copy").onclick = async () => {
+  if (!current) return;
+  await navigator.clipboard.writeText(JSON.stringify(current.official));
+  $("copied").textContent = "Copied";
+};
+
+loadSamples();
+</script>
+</body>
+</html>

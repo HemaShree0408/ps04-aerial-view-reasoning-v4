@@ -1,0 +1,14 @@
+# secrets
+.env
+
+# model weights and data: shared separately (Teams zip), too large for git
+*.pt
+*.safetensors
+*.ckpt
+*.zip
+CIT_Hackathon_PS04_aerial/
+
+# generated
+outputs/
+__pycache__/
+*.pyc
